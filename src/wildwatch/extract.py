@@ -1,7 +1,7 @@
 """Frozen DINOv2 features for every image in the archive, without unpacking it.
 
-The camera's burned-in info strip prints date, time and often the site, so the
-bottom of each frame is cropped away before the network sees it.
+Every camera burns a strip with date, time and temperature into the frame. It is
+cropped away before the network sees it, so species cannot be guessed from it.
 """
 from __future__ import annotations
 
@@ -21,14 +21,21 @@ from PIL import Image
 
 MODEL = "vit_small_patch14_dinov2.lvd142m"
 SIZE = (336, 448)  # height, width: camera frames are 4:3
-STRIP = 0.07
 MEAN = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
 STD = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
 
 
+def crop_strip(im: Image.Image) -> Image.Image:
+    """Eighteen cameras print the strip on top (1024x747 frames), two at the
+    bottom (1024x768, exactly 4:3)."""
+    w, h = im.size
+    if w / h > 1.35:
+        return im.crop((0, round(0.027 * h), w, h))
+    return im.crop((0, 0, w, round(0.93 * h)))
+
+
 def preprocess(raw: bytes) -> torch.Tensor:
-    im = Image.open(io.BytesIO(raw)).convert("RGB")
-    im = im.crop((0, 0, im.width, round(im.height * (1 - STRIP))))
+    im = crop_strip(Image.open(io.BytesIO(raw)).convert("RGB"))
     im = im.resize((SIZE[1], SIZE[0]), Image.BICUBIC)
     x = torch.from_numpy(np.array(im)).permute(2, 0, 1).float() / 255
     return (x - MEAN) / STD
@@ -56,23 +63,30 @@ def members(archive: Path, shard: int, shards: int):
                 yield name, tar.extractfile(m).read()
 
 
-def _safe(item):
+def _safe(item, thumbs: Path | None = None, keep=frozenset()):
     name, raw = item
     try:
+        if name in keep:
+            im = crop_strip(Image.open(io.BytesIO(raw)).convert("RGB"))
+            im.thumbnail((360, 360))
+            im.save(thumbs / name, quality=72)
         return name, preprocess(raw)
     except OSError as e:
         print("unreadable", name, e, flush=True)
         return name, None
 
 
-def run(archive: Path, out: Path, shard=0, shards=1, batch=32, device=None) -> None:
+def run(archive: Path, out: Path, shard=0, shards=1, batch=32, device=None, thumbs=None, keep=None) -> None:
     device = device or ("mps" if torch.backends.mps.is_available() else "cpu")
+    wanted = frozenset(Path(keep).read_text().split()) if keep else frozenset()
+    if thumbs:
+        Path(thumbs).mkdir(parents=True, exist_ok=True)
     net = build(device)
     names, feats, bad = [], [], []
     t0 = time.time()
     with ThreadPoolExecutor(4) as pool:
         for i, chunk in enumerate(batched(members(archive, shard, shards), batch), 1):
-            done = list(pool.map(_safe, chunk))
+            done = list(pool.map(lambda it: _safe(it, thumbs, wanted), chunk))
             bad += [n for n, x in done if x is None]
             good = [(n, x) for n, x in done if x is not None]
             if good:
@@ -91,4 +105,6 @@ if __name__ == "__main__":
     a.add_argument("out", type=Path)
     a.add_argument("--shard", type=int, default=0)
     a.add_argument("--shards", type=int, default=1)
+    a.add_argument("--thumbs", type=Path, help="folder for small copies of the images listed in --keep")
+    a.add_argument("--keep", type=Path)
     run(**vars(a.parse_args()))

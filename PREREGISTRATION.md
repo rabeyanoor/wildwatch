@@ -55,4 +55,7 @@ Location 0 has one image per sequence, so it is a natural control: `iid` and
 
 ## Deviations
 
-None yet.
+1. **Info strip (before any feature was computed).** One frame per camera was opened
+   to check the crop of the burned-in date strip. The code cropped the bottom of every
+   frame; 18 of 20 cameras print the strip on top. The crop now follows the frame
+   format. No label or prediction was involved.

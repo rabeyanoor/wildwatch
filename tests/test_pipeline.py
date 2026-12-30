@@ -57,12 +57,13 @@ def test_study_table_is_complete_and_reproducible():
     assert summarise(a).coverage.between(0, 1).all()
 
 
-def test_info_strip_is_cropped():
+@pytest.mark.parametrize("height,rows", [(747, slice(0, 18)), (768, slice(720, 768))])
+def test_info_strip_is_cropped(height, rows):
     from wildwatch.extract import SIZE, preprocess
 
-    a = np.full((300, 400, 3), 90, np.uint8)
+    a = np.full((height, 1024, 3), 90, np.uint8)
     b = a.copy()
-    b[285:] = 255
+    b[rows] = 255
     enc = []
     for arr in (a, b):
         f = io.BytesIO()
