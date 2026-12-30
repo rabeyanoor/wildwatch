@@ -15,6 +15,10 @@ y, p = y[im.r.to_numpy()], z["p"]
 _, unseen = location_sets(im)
 pick = json.loads(Path("data/demo_sequences.json").read_text())
 sites = []
+# People walk through many frames labelled empty or dog, and cars carry number
+# plates. Those pictures are blanked; the bursts stay in every number.
+hidden = {names.index(n) for n in ("empty", "dog", "car")}
+by_eye = {(40, 25), (40, 41)}  # person or a person's shadow, seen on review
 for loc in unseen:
     k = (im.location == loc).to_numpy()
     sub, ys, ps = im[k].reset_index(), y[k], p[k]
@@ -28,7 +32,7 @@ for loc in unseen:
         seqs.append([len(g), {j: int(v) for j, v in enumerate(lab) if j and v},
                      {j: round(float(v), 3) for j, v in enumerate(pr) if j and v >= 5e-4}])
         f = Path("data/thumbs") / sub.file_name[g[0]]
-        if i < len(first) and f.exists():
+        if i < len(first) and f.exists() and (loc, i) not in by_eye and not hidden & set(np.flatnonzero(lab)):
             t = Image.open(f).resize((W, H))
             sheet.paste(t, (W * (i % COLS), H * (i // COLS)))
     (out / "sites").mkdir(parents=True, exist_ok=True)

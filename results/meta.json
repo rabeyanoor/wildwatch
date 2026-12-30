@@ -1,0 +1,22 @@
+{
+  "centred_0": {
+    "val_balanced_accuracy": 0.81441585789585,
+    "weight_decay": 0.01
+  },
+  "plain_0": {
+    "val_balanced_accuracy": 0.815455778935462,
+    "weight_decay": 0.001
+  },
+  "centred_1": {
+    "val_balanced_accuracy": 0.8029594379685746,
+    "weight_decay": 0.001
+  },
+  "centred_2": {
+    "val_balanced_accuracy": 0.7938577167006633,
+    "weight_decay": 0.0001
+  },
+  "images": 57864,
+  "fit": 15297,
+  "val": 1740,
+  "reps": 1000
+}

@@ -59,3 +59,18 @@ Location 0 has one image per sequence, so it is a natural control: `iid` and
    to check the crop of the burned-in date strip. The code cropped the bottom of every
    frame; 18 of 20 cameras print the strip on top. The crop now follows the frame
    format. No label or prediction was involved.
+2. **Half precision.** Features were computed in float16 on the GPU after a check on
+   256 images (minimum cosine similarity with float32: 0.99998).
+
+## Outcome (2026-12-30)
+
+| | Threshold | Observed | Verdict |
+|---|---|---|---|
+| H1 | ratio >= 1.5 | 1.48 (site bootstrap 1.03 to 2.20); seeds 1, 2: 1.60, 1.60; plain features: 1.94 | **not met** |
+| H2 | iid < 0.90, cluster >= 0.92 | 0.752, 0.935 | met |
+| H3 | cluster < 0.85, guarded >= 0.93 | 0.425, 1.000 | met |
+| H4 | ratio >= 1.3 | 1.64 (1.31 to 2.12); seeds 1.58, 1.58; plain 2.20; median site 1.38 | met |
+| H5 | EM error not below labels-only RMSE at 50 | 0.0794 against 0.0358 | met |
+
+Site-centring, chosen in advance as primary, did worse than plain features at unseen
+sites (accuracy 0.439 against 0.492). It stays primary because that was the plan.
