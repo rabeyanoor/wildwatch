@@ -74,3 +74,19 @@ Location 0 has one image per sequence, so it is a natural control: `iid` and
 
 Site-centring, chosen in advance as primary, did worse than plain features at unseen
 sites (accuracy 0.439 against 0.492). It stays primary because that was the plan.
+
+## Second round: a detector-based classifier (registered before it was scored)
+
+The first classifier looked at whole frames and was right on 44 % of images at unseen
+cameras. The second finds animals with MegaDetector (v1000 "sorrel"), crops them, and
+names them with DINOv2 whose top four blocks are fine-tuned on training-camera crops.
+Same split, same label samples, same estimators. Epoch and confidence threshold are
+chosen on seen-camera validation images only.
+
+- **R1.** Accuracy at unseen cameras is at least 0.60.
+- **R2.** The interval findings do not depend on the classifier: `ppi_iid` stays below
+  0.90 for common species at 100 bursts, `ppi_cluster` stays below 0.85 for rare species
+  at 50, and `ppi_guarded` is at least 0.93 in both.
+- **R3.** The better classifier saves more labels: the H4 ratio exceeds 1.64.
+- **R4.** The app's "sure" label, set for 95 % accuracy on seen-camera validation images,
+  falls below 95 % at unseen cameras.
