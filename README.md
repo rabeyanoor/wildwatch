@@ -1,58 +1,77 @@
 # WildWatch
 
-**How far can an AI's wildlife count be trusted at a camera it has never seen, and how few human checks make it honest?**
+**Drop in camera-trap photos and see which animals came by.** WildWatch finds each animal, names it, counts it, and asks you when it is not sure. It runs entirely in your browser, so photos never leave your device.
 
-Camera traps produce more photos than people can review, so classifiers do the counting. But cameras move, and classifiers fail quietly at new locations. WildWatch trains a species classifier at 10 locations of Caltech Camera Traps (CCT-20), applies it at 10 others, and tests which confidence intervals keep their promise when a person checks only a small random sample.
+### [Open the app](https://rabeyanoor.github.io/wildwatch/) · [Read the research](https://rabeyanoor.github.io/wildwatch/study/)
 
-57,864 real images, 20 cameras, 5 hypotheses [registered before the photos were used](PREREGISTRATION.md), and 1,000 simulated labelling campaigns per camera and budget, all on one laptop.
+![The WildWatch app sorting example photos](docs/app.png)
 
-![Demo: camera 105](docs/demo.png)
+## Why
 
-## What it found
+Conservation teams collect millions of camera-trap photos, far more than people can look through. AI can sort them, but it makes quiet mistakes when a camera is put somewhere new. WildWatch does the sorting, shows its doubts, and measures how far its counts can be trusted.
 
-**1. Treating each photo as independent breaks the promise.** Cameras fire in bursts, so three frames of one coyote are nearly one observation. Coverage of nominal 95 % intervals at unseen cameras, 100 bursts checked, common species (at least 5 % of images):
+## How it works
 
-| interval | coverage | worst camera |
+1. **Find.** MegaDetector draws a box around each animal, person or vehicle.
+2. **Name.** DINOv2, fine-tuned here on 13,674 animal crops, names what is in the box.
+3. **Ask.** Doubtful photos turn orange. You confirm or correct them and the count updates.
+
+People it finds are blurred on screen. The page is available in English and Bangla.
+
+## How good it is
+
+Measured on 25,000 photos from ten camera locations the model never saw in training ([CCT-20](https://lila.science/datasets/caltech-camera-traps)):
+
+| | Unseen cameras | Cameras seen in training |
 |---|---|---|
-| prediction-powered, photos independent | 0.752 | 0.670 |
-| prediction-powered, clustered by burst | 0.935 | 0.922 |
-| **clustered + guard** | **0.960** | **0.948** |
+| Photos named correctly | **73 %** | 84 % |
+| Correct when the app says it is sure | **90 %** | 97 % |
+| Photos settled without a person | 67 % | 77 % |
 
-**2. Rare species break the clustered interval too.** For species under 5 % with 50 bursts checked, it covers 0.425. If no checked burst contains an error, it claims almost no uncertainty. The guard adds two pseudo-bursts, one missed animal and one false alarm, and coverage rises to 1.000. The price is width: 7.4 percentage points instead of 3.2. That is conservative, not free.
+The first version of the classifier, which looked at whole photos, reached 44 % at the average unseen camera. Finding the animal first made the difference.
 
-**3. The classifier is still worth using.** It is right on only 44 % of images at unseen cameras. Even so, it cuts squared error 1.64x (95 % interval 1.31 to 2.12) compared with the same labels alone. The gain is uneven: 3.5x at one camera, 1.38x at the median one.
+**Limits.** It knows 14 kinds of animals from the American Southwest and will give any other animal a wrong name. It is weak on rodents and often misses very small or dark animals. "Sure" was set for 95 % on training cameras and delivers 90 % at new ones.
 
-**4. Correcting without labels made things worse.** EM prior-shift correction raised the mean count error from 6.6 to 7.9 percentage points.
+## The research question
 
-**5. Two things did not go as planned.** Raw counts were 1.48x worse at unseen cameras, just short of the 1.5x predicted, so H1 is scored as not met. And subtracting each camera's mean feature, meant to help at new places, hurt: plain features reached 49 % accuracy there.
+If a person checks only a small random sample of photos, how honest is the error bar on the corrected count? Two rounds, with hypotheses [written down in advance](PREREGISTRATION.md), and 1,000 simulated checking sessions per camera and sample size.
 
-## Method in one paragraph
+| Nominal 95 % intervals, unseen cameras | Common species, 100 bursts checked | Rare species (under 5 %), 50 bursts checked |
+|---|---|---|
+| Every photo treated as independent | 79 % | 37 % |
+| Clustered by burst | 93 % | 41 % |
+| **Clustered, with the guard** | **98 %** | **100 %** |
 
-Frozen DINOv2 ViT-S/14 features, a softmax probe, then a difference (PPI++) estimator: mean prediction over all of a site's images plus the mean error on the labelled bursts, with the weight on predictions tuned from the same labels. Variance is computed between bursts with a finite-population correction.
+- Cameras fire in bursts, so photos are not independent, and ignoring that makes error bars far too narrow.
+- The standard fix still fails for rare species: if no checked burst holds a mistake, it reports almost no uncertainty.
+- A small guard, two imagined mistakes added to the sample, restores coverage. The price is wider intervals (7.1 points instead of 2.3 for rare species).
+- A much better classifier did not repair the error bars. Both rounds show the same failure.
+- One of the nine predictions missed: in round one, raw counts were 1.48 times worse at unseen cameras, not the predicted 1.5.
 
-**What is and is not new.** Prediction-powered inference ([Angelopoulos et al.](https://arxiv.org/abs/2301.09633)) and its cluster-robust form ([Broska & Howes, 2026](https://arxiv.org/abs/2610.09601)) are existing work. This project adds the test at unseen camera locations with real bursts, the measurement of the rare-species failure, and the guard.
+Prediction-powered inference ([Angelopoulos et al.](https://arxiv.org/abs/2301.09633)) and its cluster-robust form ([Broska & Howes](https://arxiv.org/abs/2610.09601)) are existing work. New here are the test at unseen camera locations with real bursts, the measured rare-species failure, and the guard.
 
-## Run it
+## Run it yourself
+
+```bash
+python -m http.server -d app        # the app, at http://localhost:8000
+```
+
+To rebuild everything (Apple silicon or a GPU, 8 GB of disk, about 2.5 hours after the download):
 
 ```bash
 uv venv && uv pip install -e ".[dev]"
-make data        # 6.5 GB, resumable
-make features    # about 30 min on an M5
-make study       # about 4 min
-make verify test # headline numbers recomputed by separate code, then 16 tests
-make demo && open demo/index.html
+make data features study            # round one
+make detect species round2 web      # round two and the browser models
+make verify test
 ```
 
-## Limits
+| Path | What is there |
+|---|---|
+| `app/` | the website: page, browser inference, models, research page |
+| `src/wildwatch/` | detection, fine-tuning, estimators, both studies |
+| `tests/` | 29 tests, including browser code checked against Python |
+| `results/` | every table behind the numbers above |
 
-- One region and 10 unseen cameras. Uncertainty across cameras is resampled, but it is still ten.
-- The classifier is deliberately simple. A detector-and-crop pipeline would do better; whether the coverage results hold there is untested.
-- Expert labels are taken as truth, and checked bursts must be a random sample.
-- The guard's size (two pseudo-bursts) was fixed in advance, not optimised.
-- Many frames labelled `empty` or `dog` show people. The demo blanks those pictures.
+## Credits and licence
 
-## Next
-
-A stronger detector-based classifier, a second region such as Snapshot Serengeti, choosing which bursts to check instead of sampling at random, and a guard that is less conservative.
-
-Data: [Caltech Camera Traps](https://lila.science/datasets/caltech-camera-traps), Beery, Van Horn and Perona, *Recognition in Terra Incognita*, ECCV 2018. Code: MIT.
+Photos: Caltech Camera Traps, Beery, Van Horn and Perona, *Recognition in Terra Incognita*, ECCV 2018. Detector: [MegaDetector v1000 "sorrel"](https://github.com/agentmorris/MegaDetector), whose YOLO11 weights (`app/models/detector.onnx`) are under AGPL-3.0. Backbone: DINOv2, Apache-2.0. Code in this repository: MIT.

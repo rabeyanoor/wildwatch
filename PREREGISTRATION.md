@@ -90,3 +90,19 @@ chosen on seen-camera validation images only.
 - **R3.** The better classifier saves more labels: the H4 ratio exceeds 1.64.
 - **R4.** The app's "sure" label, set for 95 % accuracy on seen-camera validation images,
   falls below 95 % at unseen cameras.
+
+### Deviation in round two
+
+As first coded, an image with no detected box scored 1.0 for "empty". On the seen-camera
+validation images no threshold then reached 95 % accuracy. "Empty" is now never called
+sure, and the threshold is chosen among images where something was named. This was
+changed after the first scoring run had been seen; R1 to R3 do not depend on it.
+
+### Outcome of round two (2026-12-30)
+
+| | Threshold | Observed | Verdict |
+|---|---|---|---|
+| R1 | accuracy >= 0.60 | 0.729, mean of ten unseen cameras (0.674 to 0.796) | met |
+| R2 | iid < 0.90 common@100; cluster < 0.85 rare@50; guarded >= 0.93 in both | 0.789; 0.411; 0.977 and 1.000 | met |
+| R3 | H4 ratio > 1.64 | 4.16 (2.75 to 6.04), median camera 2.84 | met |
+| R4 | "sure" accuracy < 0.95 at unseen cameras | 0.903 on the 67 % called sure | met |

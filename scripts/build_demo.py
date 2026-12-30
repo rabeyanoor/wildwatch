@@ -7,7 +7,7 @@ from wildwatch.cli import ANN
 from wildwatch.data import load, location_sets
 
 W, H, COLS = 200, 140, 10
-out = Path(sys.argv[1] if len(sys.argv) > 1 else "demo")
+out = Path(sys.argv[1] if len(sys.argv) > 1 else "app/study")
 im, y, names = load(ANN)
 z = np.load("data/predictions.npz")
 im = im.set_index("id"); im["r"] = np.arange(len(im)); im = im.loc[z["id"]]

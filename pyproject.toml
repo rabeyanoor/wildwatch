@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "wildwatch"
 version = "0.1.0"
-description = "Trustworthy wildlife counts from camera traps at locations the model has never seen"
+description = "Finds, names and counts animals in camera-trap photos, and says how far to trust the count"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -19,10 +19,11 @@ dependencies = [
   "scikit-learn>=1.4",
   "pillow>=10.0",
   "certifi",
+  "ultralytics>=8.3",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "onnx", "onnxruntime", "onnxconverter-common"]
 
 [project.scripts]
 wildwatch = "wildwatch.cli:main"

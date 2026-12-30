@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WildWatch</title>
+<meta name="claude:search" content="Wildlife photo sorter for camera traps. Shows each photo with a box around the animal and its species, asks a person about the ones the AI is unsure of, and keeps a running count per species. Dark green photo wall, in English and Bangla.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317352b'/%3E%3Cg fill='%23ff7a55'%3E%3Cellipse cx='16' cy='21' rx='6' ry='5'/%3E%3Ccircle cx='8' cy='14' r='3'/%3E%3Ccircle cx='13' cy='9' r='3'/%3E%3Ccircle cx='19' cy='9' r='3'/%3E%3Ccircle cx='24' cy='14' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="description" content="Find, name and count animals in camera-trap photos, right in the browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;650&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a16);--ink:light-dark(#13211c,#e8efe9);--mute:light-dark(#53635c,#a3b3aa);--line:light-dark(#d5ddd8,#2c3c35);--bar:light-dark(#4d8a72,#6aa48b);--pine:#17352b;--pale:#dce9df;--hot:#ff7a55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pine);color:var(--pale);padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header>*,main,.more>*{max-width:1320px;margin-inline:auto}header p{max-width:none}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.bar b{font-size:20px;font-weight:650}
+h1{font-size:clamp(30px,4.2vw,50px);line-height:1.08;font-weight:650;margin-block:0 10px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:650}
+header p{margin-block:0 18px;text-wrap:pretty}
+button,.btn,select{font:inherit;min-height:44px;padding:0 16px;border:1px solid var(--line);background:none;color:inherit;border-radius:5px;cursor:pointer}
+header button{border-color:#5d7d70}
+.go{background:var(--hot);border-color:var(--hot);color:#2a0f06;font-weight:650;display:inline-flex;align-items:center}
+:focus-visible,.go:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+#drop{border:2px dashed #5d7d70;border-radius:8px;padding:18px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}#drop.over{border-color:var(--hot);background:#21483b}
+#drop input{position:absolute;width:1px;height:1px;opacity:0}
+main{padding:clamp(20px,3vw,36px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(20px,3vw,44px);align-items:start}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{padding:0;border:0;text-align:left;display:block;width:100%;border-radius:5px;overflow:hidden;background:light-dark(#edf2ee,#1a2822)}
+.pic{position:relative;display:block;background:#0b1511;line-height:0}.pic img{width:100%;height:auto;display:block}
+.card>.pic{aspect-ratio:4/3;overflow:hidden}.card>.pic>.pic{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}.card .box{border-width:calc(2px/var(--z,1))}
+.box{position:absolute;border:2px solid var(--hot);border-radius:2px}.box.person{border:0;backdrop-filter:blur(14px);background:#0b151199}
+.cap{display:flex;justify-content:space-between;gap:8px;padding:9px 11px;line-height:1.3}.cap b{font-weight:650}.cap span{color:var(--mute);font-size:14px;text-align:right}
+.ask .cap{background:var(--hot);color:#2a0f06}.ask .cap span{color:#2a0f06}
+aside{position:sticky;top:16px}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}.cnt i{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:var(--bar)}.cnt em{font-style:normal;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:14px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+dialog{border:0;padding:0;border-radius:8px;width:min(960px,94vw);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0b1511d9}
+.dlg{padding:16px 18px 20px}.dlg .acts{align-items:center}.guess{display:grid;grid-template-columns:110px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:15px}.guess i{height:8px;background:var(--bar);border-radius:0 4px 4px 0}
+#msg{min-height:24px;margin:10px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{position:static;order:-1}}
+@media(max-width:560px){#wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cap{display:block}.cap span{display:block;text-align:left}}
+.more{padding:clamp(28px,4vw,56px) max(4vw,16px);background:light-dark(#dce9df,#17352b)}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(20px,3vw,44px);margin-bottom:34px}.steps h3{margin:0 0 4px;font-size:18px;font-weight:650}.steps p,.lim{margin:0;max-width:62ch}.steps strong{display:block;font-size:clamp(34px,4vw,48px);line-height:1.1;font-weight:650}.lim{margin:0 auto 14px!important;max-width:1320px!important}.more a{color:inherit;display:inline-block;padding:10px 18px 10px 0}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}}</style></head><body>
+<header><div class="bar"><b>WildWatch</b><button id="lang"></button></div>
+<h1 data-t="h"></h1><p data-t="p"></p>
+<div id="drop"><label class="btn go"><input type="file" id="file" accept="image/*" multiple><span data-t="pick"></span></label><span data-t="or"></span></div>
+<p id="msg" role="status"></p></header>
+<main><section><div class="tabs" id="tabs"></div><div id="wall"></div></section>
+<aside><h2 data-t="counts"></h2><div id="counts"></div><p class="note" id="sum"></p>
+<div class="acts"><button id="copy" data-t="copy"></button><button id="clear" data-t="clear"></button></div></aside></main>
+<section class="more"><h2 data-t="how"></h2><div class="steps"><div><h3 data-t="s1"></h3><p data-t="s1p"></p></div><div><h3 data-t="s2"></h3><p data-t="s2p"></p></div><div><h3 data-t="s3"></h3><p data-t="s3p"></p></div></div>
+<h2 data-t="good"></h2><div class="steps"><div><strong>73%</strong><p data-t="g1"></p></div><div><strong>90%</strong><p data-t="g2"></p></div><div><strong>67%</strong><p data-t="g3"></p></div></div>
+<p class="lim" data-t="lim"></p><p class="lim"><a href="study/" data-t="study"></a><a href="https://github.com/rabeyanoor/wildwatch" data-t="code"></a></p></section>
+<dialog id="dlg"><div class="pic" id="big"></div><div class="dlg"><h2 id="dt"></h2><div id="guess"></div>
+<div class="acts"><button class="go" id="ok"></button><label class="note" for="fix" data-t="or2"></label><select id="fix"></select><button id="close" data-t="close"></button></div></div></dialog>
+<script>{
+const T={en:{how:"How it works",s1:"Finds the animal",s1p:"One network searches the whole photo and draws a box around each animal, person or vehicle.",s2:"Names it",s2p:"A second network looks only at that box and compares it with 14 kinds of animals.",s3:"Asks when unsure",s3p:"Doubtful photos turn orange. You confirm or correct them, and the count updates.",good:"How good it is at cameras it has never seen",g1:"of 25,000 photos got the right answer.",g2:"right when the app calls itself sure.",g3:"of photos are settled without a person.",lim:"It knows only animals of the American Southwest: badger, bird, bobcat, cat, coyote, deer, dog, fox, opossum, rabbit, raccoon, rodent, skunk and squirrel. Any other animal, a tiger for example, will get a wrong name. Rodents are often missed. People it finds are blurred on screen.",study:"The research behind it",code:"Code on GitHub",none0:n=>`No animal found in ${n} ${n===1?"photo":"photos"}.`,h:"Drop in camera-trap photos. See which animals came by.",p:"WildWatch draws a box around each animal, names it, and counts it. When it is not sure, it asks you. Your photos stay on your device.",pick:"Choose photos",or:"or drag them here",counts:"Animals counted",copy:"Copy as table",clear:"Clear all",close:"Close",or2:"or it is",all:"All",ask:"Needs your look",done:"Settled",check:"Please check",you:"Checked by you",sure:"sure",yes0:"Yes, nothing there",yes:n=>`Yes, ${n}`,sum:(n,a)=>`${n} photos. ${a?a+" still need your look and are counted with the AI's best guess.":"None waiting for you."}`,busy:(a,b)=>`Looking at photo ${a} of ${b}`,bad:"could not be read",none:"No photos here.",copied:"Copied",photos:"photos",ex:"These are example photos from cameras the AI never trained on.",fail:"The AI could not start in this browser. Try a recent Chrome, Edge, Firefox or Safari.",fin:"Done.",load:p=>`Loading the AI, ${p}%. Only needed the first time.`},
+bn:{how:"কীভাবে কাজ করে",s1:"প্রাণী খোঁজে",s1p:"একটি AI পুরো ছবি দেখে প্রাণী, মানুষ বা গাড়ির চারপাশে বক্স আঁকে।",s2:"নাম বলে",s2p:"আরেকটি AI শুধু ওই বক্সটুকু দেখে ১৪ রকম প্রাণীর সাথে মিলিয়ে নেয়।",s3:"সন্দেহ হলে জিজ্ঞেস করে",s3p:"সন্দেহের ছবি কমলা হয়ে যায়। আপনি ঠিক করে দিলে হিসাব নিজে থেকে বদলায়।",good:"আগে না দেখা ক্যামেরায় কতটা ভালো",g1:"ছবিতে উত্তর ঠিক, মোট ২৫,০০০ ছবিতে মাপা।",g2:"ঠিক, যখন অ্যাপ নিজেকে নিশ্চিত বলে।",g3:"ছবি মানুষের সাহায্য ছাড়াই মিটে যায়।",lim:"এটি শুধু আমেরিকার দক্ষিণ-পশ্চিমের প্রাণী চেনে: ব্যাজার, পাখি, ববক্যাট, বিড়াল, কায়োটি, হরিণ, কুকুর, শিয়াল, অপোসাম, খরগোশ, র‍্যাকুন, ইঁদুর, স্কাঙ্ক ও কাঠবিড়ালি। অন্য প্রাণী, যেমন বাঘ, দিলে ভুল নাম বলবে। ইঁদুর প্রায়ই বাদ পড়ে। ছবিতে মানুষ খুঁজে পেলে স্ক্রিনে ঝাপসা দেখায়।",study:"পেছনের গবেষণা",code:"GitHub-এ কোড",none0:n=>`${n}টি ছবিতে প্রাণী পাওয়া যায়নি।`,h:"জঙ্গলের ক্যামেরার ছবি দিন। কোন প্রাণী এসেছিল দেখুন।",p:"WildWatch ছবিতে প্রাণী খুঁজে বক্স আঁকে, নাম বলে আর গোনে। নিশ্চিত না হলে আপনাকে জিজ্ঞেস করে। আপনার ছবি আপনার ডিভাইসেই থাকে।",pick:"ছবি বাছুন",or:"অথবা এখানে টেনে আনুন",counts:"কোন প্রাণী কতটি ছবিতে",copy:"টেবিল কপি করুন",clear:"সব মুছুন",close:"বন্ধ",or2:"অথবা এটা",all:"সব",ask:"আপনাকে দেখতে হবে",done:"ঠিক আছে",check:"দয়া করে দেখুন",you:"আপনি দেখেছেন",sure:"নিশ্চিত",yes0:"হ্যাঁ, কিছু নেই",yes:n=>`হ্যাঁ, ${n}`,sum:(n,a)=>`মোট ${n}টি ছবি। ${a?a+"টি এখনো আপনার দেখা বাকি, আপাতত AI-এর অনুমান ধরে গোনা হয়েছে।":"আপনার দেখার কিছু বাকি নেই।"}`,busy:(a,b)=>`${b}টির মধ্যে ${a} নম্বর ছবি দেখছি`,bad:"পড়া যায়নি",none:"এখানে কোনো ছবি নেই।",copied:"কপি হয়েছে",photos:"ছবি",ex:"এগুলো এমন ক্যামেরার উদাহরণ ছবি, যেখানে AI কখনো শেখেনি।",fail:"এই ব্রাউজারে AI চালু হয়নি। নতুন Chrome, Edge, Firefox বা Safari দিয়ে চেষ্টা করুন।",fin:"শেষ।",load:p=>`AI লোড হচ্ছে, ${p}%। শুধু প্রথমবার লাগে।`}};
+const BN={empty:"প্রাণী নেই",person:"মানুষ",badger:"ব্যাজার",bird:"পাখি",bobcat:"ববক্যাট",car:"গাড়ি",cat:"বিড়াল",coyote:"কায়োটি",deer:"হরিণ",dog:"কুকুর",fox:"শিয়াল",opossum:"অপোসাম",rabbit:"খরগোশ",raccoon:"র‍্যাকুন",rodent:"ইঁদুর",skunk:"স্কাঙ্ক",squirrel:"কাঠবিড়ালি"};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let L="en",tab="all",items=[],cur=null,msg="ex";
+try{L=localStorage.ww_lang||L}catch{}
+const t=k=>T[L][k],nm=s=>L==="bn"?BN[s]||s:s==="empty"?"No animal":s[0].toUpperCase()+s.slice(1),pc=v=>Math.round(v*100)+"%",asks=i=>!i.sure&&!i.by;
+const boxes=i=>i.boxes.map(b=>`<i class="box ${esc(b.kind)}" style="left:${b.box[0]*100}%;top:${b.box[1]*100}%;width:${(b.box[2]-b.box[0])*100}%;height:${(b.box[3]-b.box[1])*100}%"></i>`).join("");
+const pic=(i,z="")=>`<span class="pic" style="${z}"><img src="${esc(i.src)}" alt="${esc(nm(i.label))}">${boxes(i)}</span>`;
+const zoom=i=>{const b=i.boxes.filter(b=>b.kind!=="person")[0];if(!b||i.boxes.some(b=>b.kind==="person"))return"";const w=b.box[2]-b.box[0],h=b.box[3]-b.box[1],k=Math.min(1,Math.max(.4,w*1.7,h*1.7)),at=(a,z)=>Math.min(1-k,Math.max(0,(a+z)/2-k/2));return`transform:scale(${1/k}) translate(${-at(b.box[0],b.box[2])*100}%,${-at(b.box[1],b.box[3])*100}%);--z:${1/k}`};
+const lamp=document.createElement("canvas").getContext("2d",{willReadFrequently:true});lamp.canvas.width=lamp.canvas.height=16;
+addEventListener("load",e=>{const m=e.target;if(m.tagName!=="IMG")return;lamp.drawImage(m,0,0,16,16);const d=lamp.getImageData(0,0,16,16).data;let v=0;for(let j=0;j<1024;j+=4)v+=d[j]+d[j+1]+d[j+2];v/=768;if(v<80)m.style.filter=`brightness(${Math.min(2.6,80/v).toFixed(2)})`},true);
+function draw(){document.documentElement.lang=L;$("lang").textContent=L==="en"?"বাংলা":"English";document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+if(msg)$("msg").textContent=t(msg);
+const a=items.filter(asks).length,show=items.filter(i=>tab==="all"||(tab==="ask")===asks(i)).sort((x,y)=>x.ex?asks(x)-asks(y):asks(y)-asks(x));
+$("tabs").innerHTML=[["all",items.length],["ask",a],["done",items.length-a]].map(([k,n])=>`<button id="tab-${k}" data-k="${k}" aria-pressed="${tab===k}">${t(k)} ${n}</button>`).join("");
+$("wall").innerHTML=show.map(i=>`<button class="card ${asks(i)?"ask":""}" data-id="${i.id}"><span class="pic">${pic(i,zoom(i))}</span><span class="cap"><b>${esc(nm(i.label))}</b><span>${i.by?t("you"):asks(i)?t("check"):pc(i.score)+" "+t("sure")}</span></span></button>`).join("")||`<p class="note">${t("none")}</p>`;
+const c={};items.forEach(i=>c[i.label]=(c[i.label]||0)+1);const no=c.empty||0;delete c.empty;const r=Object.entries(c).sort((x,y)=>y[1]-x[1]),m=r.length?r[0][1]:1;
+$("counts").innerHTML=r.map(([s,n])=>`<div class="cnt"><b>${esc(nm(s))}</b><em>${n}</em><i style="width:${n/m*100}%"></i></div>`).join("");$("sum").textContent=(no?t("none0")(no)+" ":"")+t("sum")(items.length,a)}
+function open(i){cur=i;$("big").innerHTML=pic(i);$("dt").textContent=nm(i.label);const b=i.boxes.find(b=>b.top);$("guess").innerHTML=b?b.top.map(([s,p])=>`<div class="guess"><span>${esc(nm(s))}</span><i style="width:${p*100}%"></i><span>${pc(p)}</span></div>`).join(""):"";
+$("ok").textContent=i.label==="empty"?t("yes0"):t("yes")(nm(i.label));$("fix").innerHTML=`<option value="">…</option>`+Object.keys(BN).filter(s=>s!==i.label).map(s=>`<option value="${s}">${nm(s)}</option>`).join("");if(!$("dlg").open)$("dlg").showModal()}
+function settle(s){cur.label=s;cur.by=1;const n=items.find(asks);draw();n?open(n):$("dlg").close()}
+let id=0;const add=(r,src,name)=>items.push({...r,src,name,id:++id});
+let W=null,left=0,total=0;const wait=new Map();
+function boot(){if(W)return;W=new Worker("worker.js");W.onerror=()=>{W=null;left=0;wait.clear();msg="fail";draw()};W.onmessage=({data:d})=>{
+if(d.type==="load"){$("msg").textContent=t("load")(Math.round(d.part*100));return}if(d.type==="ready")return;
+const f=wait.get(d.id);wait.delete(d.id);left--;if(d.type==="result")add(d.result,URL.createObjectURL(f),f.name);else bad.push(d.type==="broken"?t("fail"):f.name+" "+t("bad"));
+draw();$("msg").textContent=left?t("busy")(total-left+1,total):bad.join(", ")||t("fin");if(!left){bad=[];total=0}}}
+let bad=[],fid=0;
+function send(list){const fs=[...list].filter(f=>f.type.startsWith("image/"));if(!fs.length)return;if(items.some(i=>i.ex))items=[];tab="all";msg="";boot();fs.forEach(f=>{wait.set(++fid,f);left++;total++;W.postMessage({id:fid,file:f})});draw();$("msg").textContent=t("load")(0)}
+$("lang").onclick=()=>{L=L==="en"?"bn":"en";try{localStorage.ww_lang=L}catch{}draw()};
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.k;draw()}};
+$("wall").onclick=e=>{const b=e.target.closest(".card");if(b)open(items.find(i=>i.id==b.dataset.id))};
+$("ok").onclick=()=>settle(cur.label);$("fix").onchange=e=>e.target.value&&settle(e.target.value);$("close").onclick=()=>$("dlg").close();
+$("clear").onclick=()=>{items=[];msg="";$("msg").textContent="";draw()};
+$("copy").onclick=async()=>{const s="photo\tanimal\tcertainty\tchecked by person\n"+items.map(i=>[i.name,i.label,i.score,i.by?"yes":"no"].join("\t")).join("\n");try{await navigator.clipboard.writeText(s);$("copy").textContent=t("copied")}catch{}};
+$("file").onchange=e=>{send(e.target.files);e.target.value=""};
+const D=$("drop");["dragenter","dragover"].forEach(v=>D.addEventListener(v,e=>{e.preventDefault();D.classList.add("over")}));["dragleave","drop"].forEach(v=>D.addEventListener(v,e=>{e.preventDefault();D.classList.remove("over")}));D.addEventListener("drop",e=>send(e.dataTransfer.files));
+(async()=>{try{(await(await fetch("samples/results.json")).json()).forEach(r=>add({...r,ex:1},"samples/"+r.file,r.file))}catch{msg=""}draw()})()
+}</script></body></html>

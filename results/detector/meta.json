@@ -1,0 +1,98 @@
+{
+ "threshold": 0.6369067430496216,
+ "validation_accuracy": 0.7672413793103449,
+ "pooled_accuracy": {
+  "seen": 0.8365451443735389,
+  "unseen": 0.73148
+ },
+ "unseen_accuracy": 0.7291905671906428,
+ "unseen_accuracy_ci": [
+  0.674,
+  0.796
+ ],
+ "unseen_sure_share": 0.67312,
+ "unseen_sure_accuracy": 0.9026028048490611,
+ "h4": 4.155795258171828,
+ "h4_ci": [
+  2.75,
+  6.041
+ ],
+ "h4_median": 2.8400409641326068,
+ "species": {
+  "empty": {
+   "images": 1839,
+   "recall": 0.768,
+   "precision": 0.322
+  },
+  "badger": {
+   "images": 14,
+   "recall": 0.357,
+   "precision": 0.625
+  },
+  "bird": {
+   "images": 231,
+   "recall": 0.489,
+   "precision": 0.456
+  },
+  "bobcat": {
+   "images": 3131,
+   "recall": 0.644,
+   "precision": 0.785
+  },
+  "car": {
+   "images": 1113,
+   "recall": 0.956,
+   "precision": 0.994
+  },
+  "cat": {
+   "images": 1490,
+   "recall": 0.601,
+   "precision": 0.545
+  },
+  "coyote": {
+   "images": 2300,
+   "recall": 0.729,
+   "precision": 0.843
+  },
+  "dog": {
+   "images": 984,
+   "recall": 0.769,
+   "precision": 0.812
+  },
+  "fox": {
+   "images": 1,
+   "recall": 0.0,
+   "precision": 0.0
+  },
+  "opossum": {
+   "images": 5949,
+   "recall": 0.822,
+   "precision": 0.931
+  },
+  "rabbit": {
+   "images": 916,
+   "recall": 0.597,
+   "precision": 0.693
+  },
+  "raccoon": {
+   "images": 5598,
+   "recall": 0.681,
+   "precision": 0.948
+  },
+  "rodent": {
+   "images": 62,
+   "recall": 0.048,
+   "precision": 0.033
+  },
+  "skunk": {
+   "images": 391,
+   "recall": 0.785,
+   "precision": 0.609
+  },
+  "squirrel": {
+   "images": 1051,
+   "recall": 0.754,
+   "precision": 0.531
+  }
+ }
+}

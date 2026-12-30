@@ -17,3 +17,16 @@ test:
 	$(PY) -m pytest -q
 demo:
 	$(PY) scripts/build_demo.py
+.PHONY: detect species round2 web
+detect:
+	mkdir -p models
+	curl -L -C - -o models/md_sorrel.pt https://github.com/agentmorris/MegaDetector/releases/download/v1000.0/md_v1000.0.0-sorrel.pt
+	$(PY) -m wildwatch.detect
+species:
+	$(PY) -m wildwatch.species
+round2:
+	$(PY) -m wildwatch.round2
+web:
+	$(PY) scripts/export_web.py detector
+	$(PY) scripts/export_web.py species
+	$(PY) scripts/pick_samples.py

@@ -8,7 +8,7 @@ import pytest
 
 from wildwatch.estimators import Site, estimate
 
-JS = Path(__file__).parents[1] / "demo/estimate.js"
+JS = Path(__file__).parents[1] / "app/study/estimate.js"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
